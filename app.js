@@ -78,6 +78,15 @@ function vPlan(){slot=0;let h='<h1>Plan</h1><p class="mut">Tap a day to open it.
 
 function line(pts,goal,unit){if(pts.length<2)return `<p class="sm mut">The chart shows up after 2 entries.</p>`;const v=pts.map(p=>p[1]).concat(goal||[]),lo=Math.min(...v)*.97,hi=Math.max(...v)*1.02,X=i=>10+i*300/(pts.length-1),Y=y=>100-(y-lo)/(hi-lo||1)*88;
   return `<svg viewBox="0 0 320 112" role="img" aria-label="From ${pts[0][1]} to ${pts.at(-1)[1]} ${unit}">${goal?`<line x1="10" x2="310" y1="${Y(goal)}" y2="${Y(goal)}" stroke="#6b6d72" stroke-dasharray="4 4"/><text x="310" y="${Y(goal)+12}" fill="#a2a4a8" font-size="10" text-anchor="end">goal ${goal}</text>`:''}<polyline fill="none" stroke="#ff8a3d" stroke-width="2.5" points="${pts.map((p,i)=>X(i)+','+Y(p[1])).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p[1])}" r="3.5" fill="#ff8a3d"/>`).join('')}</svg>`}
+// Touch heights in inches. Rim, backboard and square are court measurements; the dunk rows are rules of thumb.
+const JUMPS=[[114,'Touch the backboard'],[120,'Touch the rim'],[123,'Grab the rim'],[126,'One-hand dunk'],[128,'Two-hand dunk'],[131,'Dunk with ease, or in a game'],[138,'Touch the top of the square']];
+const ft=x=>Math.floor(x/12)+"'"+(+(x%12).toFixed(1))+'"';
+const n1=x=>+x.toFixed(1);
+function jumps(bt,first){const r=+db.me.reach;let h=`<h2>What your jump gets you</h2><div class="card"><label for="rc" style="margin-top:0">Standing reach, inches</label><input id="rc" inputmode="decimal" placeholder="inches" value="${esc(db.me.reach)}" onchange="tst('reach',this.value);draw()">`;
+  if(!r)return h+'<p class="sm mut">Add your reach to see the vertical you need for each one.</p></div>';
+  if(bt)h+=`<div class="row" style="margin-top:12px"><span>Your best vertical</span><b class="big">${n1(bt-r)}"</b></div>${bt>first?`<p class="sm mut">Up ${n1(bt-first)}" since your first test.</p>`:''}`;
+  JUMPS.forEach(([t,n])=>{const ok=bt>=t;h+=`<div class="row" style="border-top:1px solid var(--line);padding:10px 0;margin-top:${n===JUMPS[0][1]?12:0}px"><span>${n}<br><span class="sm mut">Reach ${ft(t)}</span></span><span style="text-align:right;white-space:nowrap"><b>${n1(t-r)}" vert</b><br><span class="sm" style="color:var(${ok?'--ok':'--mut'})">${ok?'✓ You have it':bt?n1(t-bt)+'" to go':'Not tested'}</span></span></div>`});
+  return h+'<p class="sm mut">Vertical here is with a running approach. Dunk numbers are estimates: hand size and ball control change them by an inch or two.</p></div>'}
 function vProg(){slot=0;
   const ds=Object.keys(db.log).sort(),bn=[],th=[],three=[0,0],ft=[0,0],wk=[];let n=0;
   ds.forEach(d=>{const l=db.log[d];if(l._done)n++;if(l.bench&&!l._light){const m=Math.max(0,...l.bench.filter(s=>s&&s.ok&&+s.w).map(s=>e1(+s.w,+s.r)));if(m)bn.push([d,m])}if(+l.touch)th.push([d,+l.touch]);
@@ -85,10 +94,10 @@ function vProg(){slot=0;
   const pc=a=>a[1]?Math.round(100*a[0]/a[1])+'%':'–',bt=th.length?Math.max(...th.map(x=>x[1])):0,gap=bt?Math.max(0,126-bt):null;
   return `<h1>Progress</h1><p class="mut">${n} workout${n===1?'':'s'} finished</p><div class="stat" style="margin-top:12px">
   <div class="card"><div class="big">${bn.length?bn.at(-1)[1]:'–'}</div><div class="sm mut">Bench, estimated max (goal 185)</div></div>
-  <div class="card"><div class="big">${gap===null?'–':gap?gap+'"':'Dunk'}</div><div class="sm mut">${gap===null?'Inches from dunking':gap?'More touch height to dunk':'Touch height is there'}</div></div>
+  <div class="card"><div class="big">${gap===null?'–':gap?n1(gap)+'"':'Dunk'}</div><div class="sm mut">${gap===null?'Inches from dunking':gap?'More touch height to dunk':'Touch height is there'}</div></div>
   <div class="card"><div class="big">${pc(three)}</div><div class="sm mut">Threes in practice (${three[1]} shots)</div></div>
   <div class="card"><div class="big">${pc(ft)}</div><div class="sm mut">Free throws in practice (${ft[1]} shots)</div></div></div>
-  <h2>Bench</h2><div class="card">${line(bn,185,'lb')}</div><h2>Jump touch</h2><div class="card">${line(th,126,'inches')}<p class="sm mut">The rim is 120 inches. Most people need to touch about 6 inches above it to dunk.${db.me.reach&&bt?' Your best vertical so far: '+(bt-db.me.reach)+' inches.':''}</p></div><h2>Threes</h2><div class="card">${line(wk,0,'percent')}</div>
+  <h2>Bench</h2><div class="card">${line(bn,185,'lb')}</div><h2>Jump touch</h2><div class="card">${line(th,126,'inches')}<p class="sm mut">The rim is 120 inches. Most people need to touch about 6 inches above it to dunk.</p></div>${jumps(bt,th.length?th[0][1]:0)}<h2>Threes</h2><div class="card">${line(wk,0,'percent')}</div>
   <h2>Games</h2><p class="sm mut">Got a new game? Add it and the workouts around it change.</p><div class="row"><input type="date" id="gd" aria-label="Game date"><button onclick="ag()">Add</button></div>
   <h2>Backup</h2><p class="sm mut">Everything is saved only on this phone. Save a backup once in a while.</p><div class="row"><button onclick="bk()">Save backup</button><button onclick="document.getElementById('f').click()">Load backup</button><input id="f" type="file" accept=".json,application/json" hidden onchange="ld(this)"></div>`}
 
