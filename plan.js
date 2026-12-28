@@ -59,6 +59,8 @@ const S = {
     h('Free throws, tired',10,'Sprint baseline to half court and back before every 2 shots.')]},
   CL:{t:'Court, light',sub:'Form and free throws, no jumping hard',min:30,type:'court',b:[WC,
     h('Form shots, 5 to 8 feet',25,'Easy and smooth.'),h('Threes, 5 spots',25,'Low effort on your legs, 5 per spot.'),h('Free throws',20,'Two at a time.')]},
+  CS:{t:'Court, shooting only',sub:'Legs are tired, so just shoot',min:25,type:'court',b:[WC,
+    h('Form shots, 5 to 8 feet',20,'Easy and smooth.'),h('Threes, 5 spots',40,'Tired legs, same form. Move in a step if you start coming up short.'),h('Free throws, tired',20,'Two at a time.')]},
   G:{t:'Game day',sub:'Wake up your legs, then save them',min:12,type:'game',b:[
     {k:'do',t:'Easy movement, 5 min',d:'Walk or light jump rope, leg swings, hip openers.'},
     {k:'do',t:'3 easy jumps, 3 fast jumps',d:'Full rest between them. Then stop.'},
@@ -75,7 +77,7 @@ const S = {
   R:{t:'Rest',sub:'This is when you grow',min:0,type:'rest',b:[{k:'do',t:'Sleep 8 hours, eat enough',d:'Aim for protein at every meal. Nothing to log today.'}]}
 };
 const GAMES={'2027-01-05':'Game, 7:30 PM','2027-01-07':'Game, 6:30 PM','2027-01-11':'Game, 6:30 PM','2027-01-13':'Game, 7:30 PM','2027-01-27':'Hoops Classic','2027-01-28':'Hoops Classic','2027-01-29':'Hoops Classic','2027-01-30':'Hoops Classic'};
-const PLAN={};
+const PLAN={},PLAN2={}; // PLAN2 = second workout on two-a-day dates
 const put=(d,...k)=>{let x=new Date(d+'T12:00');k.forEach(c=>{PLAN[iso(x)]=c;x.setDate(x.getDate()+1)})};
 function iso(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 //              Sun   Mon   Tue   Wed   Thu   Fri   Sat
@@ -85,14 +87,14 @@ put('2027-01-10','CL', 'G',  'UL', 'G',  'V',  'LA1','R');
 put('2027-01-17','UB1','LB1','UA1','C1', 'TP', 'UL', 'R');
 put('2027-01-24','TP', 'CL', 'V',  'G',  'G',  'G',  'G');
 put('2027-01-31','R',  'V',  'UL', 'V',  'R',  'UB1','R');
-put('2027-02-07','LA2','C1', 'UA2','C2', 'LB2','UB2','R');
-put('2027-02-14','LA2','C1', 'UA2','C2', 'LB2','UB2','R');
-put('2027-02-21','LA2','C1', 'UA2','C2', 'LB2','UB2','R');
+put('2027-02-07','LA2','C1', 'UA2','LB2','V',  'UB2','R'); PLAN2['2027-02-07']='CS';PLAN2['2027-02-10']='C2';
+put('2027-02-14','LA2','C1', 'UA2','LB2','V',  'UB2','R'); PLAN2['2027-02-14']='CS';PLAN2['2027-02-17']='C2';
+put('2027-02-21','LA2','C1', 'UA2','LB2','V',  'UB2','R'); PLAN2['2027-02-21']='CS';PLAN2['2027-02-24']='C2';
 put('2027-02-28','TP', 'C1', 'UL', 'CL', 'T',  'R',  'R');
 put('2027-03-07','C1', 'BW', 'R',  'BW', 'R',  'BW', 'R');
-put('2027-03-14','LA3','C1', 'UA2','C2', 'LB3','UB2','R');
-put('2027-03-21','LA3','C1', 'UA2','C2', 'LB3','UB2','R');
+put('2027-03-14','LA3','C1', 'UA2','LB3','V',  'UB2','R'); PLAN2['2027-03-14']='CS';PLAN2['2027-03-17']='C2';
+put('2027-03-21','LA3','C1', 'UA2','LB3','V',  'UB2','R'); PLAN2['2027-03-21']='CS';PLAN2['2027-03-24']='C2';
 put('2027-03-28','TP', 'C1', 'UL', 'CL', 'T',  'UB1','R');
 put('2027-04-04','C2');
-const PHASES=[['2026-12-28','2027-01-17','Build in season','Short, hard leg days placed at least 2 days before games.'],['2027-01-18','2027-01-30','Peak for the Classic','Less volume, same speed, so your legs are fresh.'],['2027-01-31','2027-02-06','Recover','An easy week after the tournament.'],['2027-02-07','2027-03-06','Strength and size','The hardest month. Heavier squats, more bench.'],['2027-03-07','2027-03-13','Spring break','Bodyweight workouts you can do anywhere.'],['2027-03-14','2027-04-04','Turn it into bounce','Lower reps, faster lifts, more max jumps.']];
-if(typeof module!=='undefined')module.exports={EX,S,PLAN,GAMES,PHASES,iso};
+const PHASES=[['2026-12-28','2027-01-17','Build in season','Short, hard leg days placed at least 2 days before games.'],['2027-01-18','2027-01-30','Peak for the Classic','Less volume, same speed, so your legs are fresh.'],['2027-01-31','2027-02-06','Recover','An easy week after the tournament.'],['2027-02-07','2027-03-06','Strength and size','The hardest month. Heavier squats, more bench. Two-a-days on Sundays and Wednesdays.'],['2027-03-07','2027-03-13','Spring break','Bodyweight workouts you can do anywhere.'],['2027-03-14','2027-04-04','Turn it into bounce','Lower reps, faster lifts, more max jumps. Two-a-days on Sundays and Wednesdays.']];
+if(typeof module!=='undefined')module.exports={EX,S,PLAN,PLAN2,GAMES,PHASES,iso};

@@ -7,10 +7,14 @@ const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const today=()=>iso(new Date());
 const plus=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return iso(x)};
 const nice=(d,o={weekday:'long',month:'short',day:'numeric'})=>new Date(d+'T12:00').toLocaleDateString('en-US',o);
-let tab='today',cur=today();
+let tab='today',cur=today(),slot=0;
+const key=()=>cur+(slot?'#2':'');
+// Second workout of the day. Dropped when there is a game today or tomorrow, or you are tired.
+const second=d=>PLAN2[d]&&!db.games[d]&&!db.games[plus(d,1)]&&!db.easy[d]?PLAN2[d]:null;
 
 // Which workout applies, after games are taken into account.
 function pick(d){
+  if(slot&&d===cur&&second(d))return second(d);
   if(db.games[d])return 'G';
   let k=PLAN[d]||'R';
   if(k==='G')k='CL';                                  // planned game was removed
@@ -46,9 +50,10 @@ function suggest(b,d,k){
 }
 
 function vToday(){
-  const d=cur,k=pick(d),w=S[k],l=db.log[d]||{},isT=d===today(),ph=PHASES.find(p=>d>=p[0]&&d<=p[1]);
+  const d=cur,k=pick(d),w=S[k],l=db.log[key()]||{},isT=d===today(),ph=PHASES.find(p=>d>=p[0]&&d<=p[1]);
   let h=`<div class="row"><button aria-label="Previous day" onclick="go(-1)">‹</button><span class="mut">${isT?'Today, ':''}${nice(d)}</span><button aria-label="Next day" onclick="go(1)">›</button></div>
   <h1 style="margin-top:14px">${w.t}</h1><p class="mut">${esc(db.games[d]||w.sub)}${mins(d)?' · about '+mins(d)+' min':''}</p>`;
+  if(second(d))h+=`<div class="row" style="margin-top:12px"><button style="flex:1" class="${slot?'':'on'}" onclick="sl(0)">1. ${S[PLAN[d]].t}</button><button style="flex:1" class="${slot?'on':''}" onclick="sl(1)">2. Court</button></div><p class="sm mut">${new Date(d+'T12:00').getDay()===3?'Up at 5:30 AM for legs, court after school. Be asleep by 9:30 PM the night before, or tap Tired and skip the second one.':'Take at least 4 hours and a meal between them if you can.'}</p>`;
   if(!PLAN[d])h+=`<div class="card">${d<'2026-12-28'?'The plan starts December 28.':'This plan ends April 4. Use your new test numbers to build the next block.'}</div>`;
   if(w.note)h+=`<p>${w.note}</p>`;
   if(d>='2026-12-28'&&!db.me.reach&&isT)h+=`<p class="sm mut">Add your reach and jump touch on test day to see how far you are from dunking.</p>`;
@@ -68,15 +73,15 @@ function vToday(){
   if(ph)h+=`<p class="sm mut" style="margin-top:16px"><b>${ph[2]}.</b> ${ph[3]}</p>`;
   return h;
 }
-function vPlan(){let h='<h1>Plan</h1><p class="mut">Tap a day to open it.</p>';
-  PHASES.forEach(p=>{h+=`<h2>${p[2]}</h2><p class="sm mut">${p[3]}</p>`;for(let d=p[0];d<=p[1];d=plus(d,1)){const w=S[pick(d)];h+=`<button class="day ${d===today()?'now':''}" onclick="op('${d}')"><span class="sm mut">${nice(d,{weekday:'short'})}<br>${nice(d,{month:'numeric',day:'numeric'})}</span><span>${w.t}<br><span class="sm mut">${esc(db.games[d]||w.sub)}</span></span><span>${db.log[d]?._done?'✓':''}</span></button>`}});return h}
+function vPlan(){slot=0;let h='<h1>Plan</h1><p class="mut">Tap a day to open it.</p>';
+  PHASES.forEach(p=>{h+=`<h2>${p[2]}</h2><p class="sm mut">${p[3]}</p>`;for(let d=p[0];d<=p[1];d=plus(d,1)){const w=S[pick(d)];h+=`<button class="day ${d===today()?'now':''}" onclick="op('${d}')"><span class="sm mut">${nice(d,{weekday:'short'})}<br>${nice(d,{month:'numeric',day:'numeric'})}</span><span>${w.t}${second(d)?' + Court':''}<br><span class="sm mut">${esc(db.games[d]||w.sub)}</span></span><span>${db.log[d]?._done?'✓':''}</span></button>`}});return h}
 
 function line(pts,goal,unit){if(pts.length<2)return `<p class="sm mut">The chart shows up after 2 entries.</p>`;const v=pts.map(p=>p[1]).concat(goal||[]),lo=Math.min(...v)*.97,hi=Math.max(...v)*1.02,X=i=>10+i*300/(pts.length-1),Y=y=>100-(y-lo)/(hi-lo||1)*88;
   return `<svg viewBox="0 0 320 112" role="img" aria-label="From ${pts[0][1]} to ${pts.at(-1)[1]} ${unit}">${goal?`<line x1="10" x2="310" y1="${Y(goal)}" y2="${Y(goal)}" stroke="#6b6d72" stroke-dasharray="4 4"/><text x="310" y="${Y(goal)+12}" fill="#a2a4a8" font-size="10" text-anchor="end">goal ${goal}</text>`:''}<polyline fill="none" stroke="#ff8a3d" stroke-width="2.5" points="${pts.map((p,i)=>X(i)+','+Y(p[1])).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p[1])}" r="3.5" fill="#ff8a3d"/>`).join('')}</svg>`}
-function vProg(){
+function vProg(){slot=0;
   const ds=Object.keys(db.log).sort(),bn=[],th=[],three=[0,0],ft=[0,0],wk=[];let n=0;
   ds.forEach(d=>{const l=db.log[d];if(l._done)n++;if(l.bench&&!l._light){const m=Math.max(0,...l.bench.filter(s=>s&&s.ok&&+s.w).map(s=>e1(+s.w,+s.r)));if(m)bn.push([d,m])}if(+l.touch)th.push([d,+l.touch]);
-    const bl=S[l._k||pick(d)].b;let t=[0,0];bl.forEach((b,i)=>{const v=l['s'+i];if(b.k==='shot'&&v&&v.ok){if(/^Three/.test(b.t)){three[0]+=+v.m;three[1]+=+v.a;t[0]+=+v.m;t[1]+=+v.a}if(/^Free/.test(b.t)){ft[0]+=+v.m;ft[1]+=+v.a}}});if(t[1])wk.push([d,Math.round(100*t[0]/t[1])])});
+    const bl=S[l._k||pick(d.slice(0,10))].b;let t=[0,0];bl.forEach((b,i)=>{const v=l['s'+i];if(b.k==='shot'&&v&&v.ok){if(/^Three/.test(b.t)){three[0]+=+v.m;three[1]+=+v.a;t[0]+=+v.m;t[1]+=+v.a}if(/^Free/.test(b.t)){ft[0]+=+v.m;ft[1]+=+v.a}}});if(t[1])wk.push([d,Math.round(100*t[0]/t[1])])});
   const pc=a=>a[1]?Math.round(100*a[0]/a[1])+'%':'–',bt=th.length?Math.max(...th.map(x=>x[1])):0,gap=bt?Math.max(0,126-bt):null;
   return `<h1>Progress</h1><p class="mut">${n} workout${n===1?'':'s'} finished</p><div class="stat" style="margin-top:12px">
   <div class="card"><div class="big">${bn.length?bn.at(-1)[1]:'–'}</div><div class="sm mut">Bench, estimated max (goal 185)</div></div>
@@ -88,19 +93,19 @@ function vProg(){
   <h2>Backup</h2><p class="sm mut">Everything is saved only on this phone. Save a backup once in a while.</p><div class="row"><button onclick="bk()">Save backup</button><button onclick="document.getElementById('f').click()">Load backup</button><input id="f" type="file" accept=".json,application/json" hidden onchange="ld(this)"></div>`}
 
 function draw(top){app.innerHTML=tab==='today'?vToday():tab==='plan'?vPlan():vProg();$('#nav').innerHTML=[['today','Workout'],['plan','Plan'],['prog','Progress']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="nav('${t[0]}')">${t[1]}</button>`).join('');if(top)scrollTo(0,0)}
-function nav(t){tab=t;if(t==='today')cur=today();draw(1);if(t==='plan')$('.day.now')?.scrollIntoView({block:'center'})}
-function go(n){cur=plus(cur,n);draw(1)}function op(d){cur=d;tab='today';draw(1)}
-function tg(d){if(db.games[d])delete db.games[d];else db.games[d]='Game';save();draw()}
-function te(){if(db.easy[cur])delete db.easy[cur];else db.easy[cur]=1;save();draw()}
-function ck(i){const l=L(cur);l['c'+i]=!l['c'+i];save();draw()}
-function row(id,j){const l=L(cur);l[id]=l[id]||[];return l[id][j]=l[id][j]||{}}
+function nav(t){tab=t;slot=0;if(t==='today')cur=today();draw(1);if(t==='plan')$('.day.now')?.scrollIntoView({block:'center'})}
+function sl(n){slot=n;stopRest();draw(1)}function go(n){slot=0;cur=plus(cur,n);draw(1)}function op(d){slot=0;cur=d;tab='today';draw(1)}
+function tg(d){slot=0;if(db.games[d])delete db.games[d];else db.games[d]='Game';save();draw()}
+function te(){if(db.easy[cur])delete db.easy[cur];else{db.easy[cur]=1;slot=0}save();draw()}
+function ck(i){const l=L(key());l['c'+i]=!l['c'+i];save();draw()}
+function row(id,j){const l=L(key());l[id]=l[id]||[];return l[id][j]=l[id][j]||{}}
 function sw(id,j,v,n){row(id,j).w=+v||'';for(let i=j+1;i<n;i++){const q=row(id,i);if(!q.ok){q.w=+v||'';const e=$(`#w-${id}-${i}`);if(e)e.value=v}}const p=$('#pl-'+id);if(p)p.textContent=plateText(v);save()}
 function sr(id,j,v){row(id,j).r=+v||0;save()}
-function done(id,j,r,bar,k){const q=row(id,j);if(!q.ok){if(bar){q.w=+$(`#w-${id}-${j}`).value;if(!q.w){alert('Add the weight first. The bar is 45.');return}}q.r=+$(`#r-${id}-${j}`).value||0;q.ok=1;if(k==='TP'||k==='UL')L(cur)._light=1;L(cur)._k=k;startRest(r)}else q.ok=0;save();draw()}
-function sh(i,f,v,a){const l=L(cur),q=l['s'+i]=l['s'+i]||{a};q[f]=Math.max(0,+v||0);save()}
-function shok(i,a){const l=L(cur),q=l['s'+i]=l['s'+i]||{a};if(!q.ok){if(q.m==null){alert('Add how many you made.');return}if(q.a==null)q.a=a;if(q.m>q.a){alert('Makes can\'t be more than attempts.');return}q.ok=1;l._k=pick(cur)}else q.ok=0;save();draw()}
-function tst(id,v){if(id==='reach')db.me.reach=+v||'';else L(cur).touch=+v||'';save()}
-function fin(){const l=L(cur);l._done=!l._done;l._k=pick(cur);stopRest();save();draw()}
+function done(id,j,r,bar,k){const q=row(id,j);if(!q.ok){if(bar){q.w=+$(`#w-${id}-${j}`).value;if(!q.w){alert('Add the weight first. The bar is 45.');return}}q.r=+$(`#r-${id}-${j}`).value||0;q.ok=1;if(k==='TP'||k==='UL')L(key())._light=1;L(key())._k=k;startRest(r)}else q.ok=0;save();draw()}
+function sh(i,f,v,a){const l=L(key()),q=l['s'+i]=l['s'+i]||{a};q[f]=Math.max(0,+v||0);save()}
+function shok(i,a){const l=L(key()),q=l['s'+i]=l['s'+i]||{a};if(!q.ok){if(q.m==null){alert('Add how many you made.');return}if(q.a==null)q.a=a;if(q.m>q.a){alert('Makes can\'t be more than attempts.');return}q.ok=1;l._k=pick(cur)}else q.ok=0;save();draw()}
+function tst(id,v){if(id==='reach')db.me.reach=+v||'';else L(key()).touch=+v||'';save()}
+function fin(){const l=L(key());l._done=!l._done;l._k=pick(cur);stopRest();save();draw()}
 function ag(){const v=$('#gd').value;if(!v)return;db.games[v]='Game';save();op(v)}
 function bk(){const b=new File([JSON.stringify(db)],'bounce-backup-'+today()+'.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[b]}))navigator.share({files:[b]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=b.name;a.click()}}
 function ld(i){const f=i.files[0];if(!f)return;f.text().then(t=>{const x=JSON.parse(t);if(!x||x.v!==1||!x.log)throw 0;if(confirm('Replace what is on this phone with this backup?')){db=Object.assign(blank(),x);save();draw(1)}}).catch(()=>alert('That file is not a Bounce backup.'))}
