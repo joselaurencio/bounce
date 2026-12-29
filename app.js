@@ -62,7 +62,7 @@ function vToday(){
   if(db.easy[d])h+=`<p class="sm mut">One set removed from each exercise. If something hurts sharply, or knee pain lasts into the next day, skip jumping and tell a parent or trainer.</p>`;
   blocks(d).forEach((b,i)=>{
     if(b.k==='warm'||b.k==='do'){const on=l['c'+i];h+=`<div class="card row ${on?'done':''}"><div><b>${b.t}</b><p class="sm mut">${b.d}</p></div><button class="ck ${on?'on':''}" aria-label="Mark done" onclick="ck(${i})">✓</button></div>`}
-    if(b.k==='test')h+=`<div class="card"><b>${b.t}</b><p class="sm mut">${b.d}</p><input inputmode="decimal" aria-label="${b.t} in inches" placeholder="inches" value="${esc(b.id==='reach'?db.me.reach:l.touch)}" onchange="tst('${b.id}',this.value)"></div>`;
+    if(b.k==='test')h+=`<div class="card"><b>${b.t}</b><p class="sm mut">${b.d}</p><input inputmode="decimal" aria-label="${b.t} in inches" placeholder="inches" value="${esc(b.id==='reach'?db.me.reach:l.touch)}" onchange="tst('${b.id}',this.value)">${b.id==='reach'?'':'<button style="width:100%;margin-top:10px" onclick="jmOpen()">Measure with video</button>'}</div>`;
     if(b.k==='shot'){const v=l['s'+i]||{};h+=`<div class="card ${v.ok?'done':''}"><b>${b.t}</b><p class="sm mut">${b.att} shots. ${b.d}</p><div class="shot"><input inputmode="numeric" aria-label="Makes" placeholder="makes" value="${esc(v.m)}" onchange="sh(${i},'m',this.value,${b.att})"><input inputmode="numeric" aria-label="Attempts" value="${esc(v.a??b.att)}" onchange="sh(${i},'a',this.value,${b.att})"><button class="ck ${v.ok?'on':''}" aria-label="Save shots" onclick="shok(${i},${b.att})">✓</button></div></div>`}
     if(b.k==='lift'){const x=EX[b.id],g=suggest(b,d,k),a=l[b.id]||[],n=b.sets;const all=Array.from({length:n},(_,j)=>a[j]?.ok).every(Boolean);
       const rep=b.lo===b.hi?b.lo:b.lo+' to '+b.hi,w0=a.find(s=>s&&s.w)?.w||g.w||'';
@@ -98,7 +98,7 @@ function vProg(){slot=0;
   <div class="card"><div class="big">${gap===null?'–':gap?n1(gap)+'"':'Dunk'}</div><div class="sm mut">${gap===null?'Inches from dunking':gap?'More touch height to dunk':'Touch height is there'}</div></div>
   <div class="card"><div class="big">${pc(three)}</div><div class="sm mut">Threes in practice (${three[1]} shots)</div></div>
   <div class="card"><div class="big">${pc(ft)}</div><div class="sm mut">Free throws in practice (${ft[1]} shots)</div></div></div>
-  <h2>Bench</h2><div class="card">${line(bn,185,'lb')}</div><h2>Jump touch</h2><div class="card">${line(th,126,'inches')}<p class="sm mut">The rim is 120 inches. Most people need to touch about 6 inches above it to dunk.</p></div>${jumps(bt,th.length?th[0][1]:0)}<h2>Threes</h2><div class="card">${line(wk,0,'percent')}</div>
+  <h2>Bench</h2><div class="card">${line(bn,185,'lb')}</div><h2>Jump touch</h2><div class="card">${line(th,126,'inches')}<p class="sm mut">The rim is 120 inches. Most people need to touch about 6 inches above it to dunk.</p></div>${jumps(bt,th.length?th[0][1]:0)}${jmProg()}<h2>Threes</h2><div class="card">${line(wk,0,'percent')}</div>
   <h2>Games</h2><p class="sm mut">Got a new game? Add it and the workouts around it change.</p><div class="row"><input type="date" id="gd" aria-label="Game date"><button onclick="ag()">Add</button></div>
   <h2>Backup</h2><p class="sm mut">Everything is saved only on this phone. Save a backup once in a while.</p><div class="row"><button onclick="bk()">Save backup</button><button onclick="document.getElementById('f').click()">Load backup</button><input id="f" type="file" accept=".json,application/json" hidden onchange="ld(this)"></div>`}
 

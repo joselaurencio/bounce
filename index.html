@@ -31,9 +31,14 @@ nav button{flex:1;max-width:170px;background:none;color:var(--mut)}nav button.on
 .day.now{color:var(--ac)}
 .stat{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat .card{margin:0}.big{font-size:27px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 label{display:block;margin:10px 0 4px;font-size:14px;color:var(--mut)}
+dialog{background:var(--bg);color:var(--tx);border:0;margin:0 auto;width:100%;max-width:560px;height:100%;max-height:100%;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px);overflow-y:auto}
+video{width:100%;max-height:48vh;background:#000;border-radius:14px;margin-top:12px;display:block}
+select{font:inherit;color:inherit;background:#0f1011;border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;min-height:44px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--ac)}
+.jg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.jg.two{grid-template-columns:1fr 1fr}
 svg{width:100%;height:auto;display:block}
 </style></head><body>
 <main id="app"></main>
 <div id="rest" role="timer"><span id="rt"></span><span><button onclick="addRest(30)">+30 s</button> <button onclick="stopRest()">Skip</button></span></div>
 <nav id="nav"></nav>
-<script src="plan.js"></script><script src="app.js"></script></body></html>
+<script src="plan.js"></script><script src="jump.js"></script><script src="app.js"></script></body></html>
